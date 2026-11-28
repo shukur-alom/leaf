@@ -5,7 +5,7 @@ import streamlit as st
 
 
 API_URL = "https://my-api.plantnet.org/v2/diseases/identify"
-PLANTNET_API_KEY = ""
+PLANTNET_API_KEY = "2b10Uy6pIbJ6ep5kuRcZMMhe"
 REQUEST_TIMEOUT = 45
 
 
