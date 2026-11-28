@@ -166,6 +166,23 @@ if check_clicked and uploaded_image is not None:
                 elif status_code == 429:
                     st.error(
                         "The daily API quota has been reached. Try again after the quota resets.")
+                elif status_code == 404 and error.response is not None:
+                    try:
+                        api_error = error.response.json()
+                    except ValueError:
+                        api_error = None
+                    if (
+                        isinstance(api_error, dict)
+                        and api_error.get("message") == "Species not found"
+                    ):
+                        st.info("Not found")
+                    else:
+                        message = (
+                            f"The disease API returned an error (HTTP {status_code}).")
+                        if error.response.text.strip():
+                            message += (
+                                f" Details: {error.response.text.strip()[:500]}")
+                        st.error(message)
                 else:
                     message = (
                         f"The disease API returned an error (HTTP {status_code}).")
