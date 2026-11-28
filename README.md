@@ -21,11 +21,16 @@ py -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Set your API key in the `PLANTNET_API_KEY` constant near the top of `app.py`:
+Set the API key in Streamlit secrets. For local development, create
+`.streamlit/secrets.toml`:
 
-```python
+```toml
 PLANTNET_API_KEY = "your-api-key"
 ```
 
-Then run the app with `streamlit run app.py`. Do not commit or share the file
-while it contains your API key.
+For Streamlit Community Cloud, add the same entry in the app's **Settings >
+Secrets**. The local secrets file is ignored by Git. You can also set
+`PLANTNET_API_KEY` as an environment variable.
+
+If you previously published an API key in the source code, revoke it and create
+a replacement before deploying.

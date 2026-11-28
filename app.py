@@ -1,3 +1,4 @@
+import os
 from typing import Any
 
 import requests
@@ -5,8 +6,15 @@ import streamlit as st
 
 
 API_URL = "https://my-api.plantnet.org/v2/diseases/identify"
-PLANTNET_API_KEY = "2b10Jk0Z1FGRO9ppWNrQPWklu"
 REQUEST_TIMEOUT = 45
+
+
+def get_api_key() -> str:
+    """Read the Pl@ntNet key from Streamlit secrets or the environment."""
+    try:
+        return st.secrets["PLANTNET_API_KEY"].strip()
+    except (FileNotFoundError, KeyError):
+        return os.environ.get("PLANTNET_API_KEY", "").strip()
 
 
 def identify_disease(image_bytes: bytes, filename: str, api_key: str) -> dict[str, Any]:
@@ -138,28 +146,32 @@ check_clicked = st.button(
     "Check leaf health", type="primary", disabled=uploaded_image is None)
 
 if check_clicked and uploaded_image is not None:
-    if not PLANTNET_API_KEY.strip():
+    api_key = get_api_key()
+    if not api_key:
         st.error(
-            "Set PLANTNET_API_KEY near the top of app.py before running an identification.")
+            "Set PLANTNET_API_KEY in Streamlit secrets or the server environment before identifying an image.")
     else:
         with st.spinner("Checking the leaf image..."):
             try:
                 result_payload = identify_disease(
                     uploaded_image.getvalue(),
                     uploaded_image.name,
-                    PLANTNET_API_KEY.strip(),
+                    api_key,
                 )
             except requests.HTTPError as error:
                 status_code = error.response.status_code if error.response is not None else None
                 if status_code == 401 or status_code == 403:
                     st.error(
-                        "The API key was rejected. Check the key in the sidebar and try again.")
+                        "The API key was rejected. Check PLANTNET_API_KEY in Streamlit secrets and try again.")
                 elif status_code == 429:
                     st.error(
                         "The daily API quota has been reached. Try again after the quota resets.")
                 else:
-                    st.error(
-                        f"The disease API returned an error (HTTP {status_code}). Please try again later.")
+                    message = (
+                        f"The disease API returned an error (HTTP {status_code}).")
+                    if error.response is not None and error.response.text.strip():
+                        message += f" Details: {error.response.text.strip()[:500]}"
+                    st.error(message)
             except requests.Timeout:
                 st.error("The API took too long to respond. Please try again.")
             except requests.RequestException as error:
